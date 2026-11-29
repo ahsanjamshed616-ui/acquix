@@ -1,9 +1,8 @@
 {
-  "redirects": [
+  "rewrites": [
     {
       "source": "/personaltracker",
-      "destination": "https://acquix-launch-workspace.acquix-9780.chatgpt.site",
-      "permanent": false
+      "destination": "/personaltracker.html"
     }
   ]
 }
