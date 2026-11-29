@@ -21,7 +21,7 @@
         <div class="nav-actions">
           <a href="https://app.smartlead.ai/client-login" class="login">Client login <span aria-hidden="true">↗</span>
           </a>
-          <a class="btn small book" href="https://cal.com/ahsan-acquix/conferencecall">Book a call <span aria-hidden="true">↗</span>
+          <a class="btn small" href="#contact">Get in touch <span aria-hidden="true">↓</span>
           </a>
         </div>
       </div>
@@ -34,12 +34,20 @@
           <h1>Get 10+ qualified RFQs in <em>under<br class="desktop"> 30 days.</em>
           </h1>
           <p>Our unique acquisition system helps manufacturers and suppliers win new clients. We find the right buyers, start conversations, and bring qualified requests for quotation to your team.</p>
-          <div class="actions">
-            <a class="btn book" href="https://cal.com/ahsan-acquix/conferencecall">Book a strategy call <span aria-hidden="true">↗</span>
-            </a>
-            <a class="text-link" href="#system">How it works <span aria-hidden="true">↓</span>
-            </a>
-          </div>
+          <form class="chat-form" method="post" action="https://formsubmit.co/ahsan@acquix.co" aria-labelledby="hero-caption">
+            <strong id="hero-caption">Do you think it’s worth a quick chat?</strong>
+            <p>Enter your email and we’ll get back to you.</p>
+            <label class="visually-hidden" for="hero-email">Your email address</label>
+            <div class="email-entry">
+              <input type="email" id="hero-email" name="email" placeholder="Your work email" autocomplete="email" maxlength="254" required>
+              <button type="submit" class="btn">Get in touch</button>
+            </div>
+            <input type="hidden" name="_subject" value="Acquix website · New chat request">
+            <input type="hidden" name="_template" value="table">
+            <input type="hidden" name="request" value="Please reply to this email address about buyer acquisition.">
+            <input type="text" name="_honey" class="form-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <div class="form-result" role="status" aria-live="polite"></div>
+          </form>
         </div>
         <figure class="drawing">
           <div class="fig-top">
@@ -237,7 +245,7 @@
           </details>
           <details>
             <summary>What happens if we don’t get 10 RFQs in 30 days?</summary>
-            <p>We keep running your campaign at no additional service fee until we deliver your tenth qualified RFQ.</p>
+            <p>We consider that very unlikely. If you have fewer than 10 qualified RFQs after 30 days, we keep working <strong class="free-guarantee">for free</strong> until you receive your tenth qualified RFQ.</p>
           </details>
           <details>
             <summary>Can we choose the countries and companies you approach?</summary>
@@ -245,22 +253,60 @@
           </details>
         </div>
       </section>
-      <section id="contact" class="wrap">
-        <div class="cta">
-          <div class="eyebrow">WORK WITH ACQUIX</div>
-          <h2>Put your products in front<br>of the <em>right buyers.</em>
-          </h2>
-          <a class="btn light book" href="https://cal.com/ahsan-acquix/conferencecall">Book a strategy call <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </section>
     </main>
-    <footer class="wrap">
-      <a href="#main">
-        <img src="/assets/acquix.webp" class="logo" alt="Acquix home">
-      </a>
-      <a href="mailto:ahsan@acquix.co">ahsan@acquix.co</a>
-      <a href="#main">Back to top ↑</a>
+    <footer id="contact" class="site-footer">
+      <div class="talk-ribbon" aria-hidden="true">
+        <div>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+          <span>Let’s talk</span>
+        </div>
+      </div>
+      <div class="wrap">
+        <div class="footer-main">
+          <div class="footer-contact">
+            <a href="#main" aria-label="Acquix home">
+              <img src="/assets/acquix.webp" width="134" alt="Acquix">
+            </a>
+            <form class="chat-form" method="post" action="https://formsubmit.co/ahsan@acquix.co" aria-labelledby="contact-caption">
+              <h2 id="contact-caption">Do you think it’s worth<br> a <em>quick chat?</em>
+              </h2>
+              <p>Enter your email and we’ll get back to you.</p>
+              <label class="visually-hidden" for="contact-email">Your email address</label>
+              <div class="email-entry">
+                <input type="email" id="contact-email" name="email" placeholder="Your work email" autocomplete="email" maxlength="254" required>
+                <button type="submit" class="btn">Get in touch</button>
+              </div>
+              <input type="hidden" name="_subject" value="Acquix website · New chat request">
+              <input type="hidden" name="_template" value="table">
+              <input type="hidden" name="request" value="Please reply to this email address about buyer acquisition.">
+              <input type="text" name="_honey" class="form-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+              <div class="form-result" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+          <div class="footer-col">
+            <h3>Explore</h3>
+            <a href="#difference">Why Acquix</a>
+            <a href="#system">Our process</a>
+            <a href="#dashboard">Client dashboard</a>
+            <a href="#faq">FAQ</a>
+          </div>
+          <div class="footer-col">
+            <h3>Contact</h3>
+            <a href="mailto:ahsan@acquix.co">ahsan@acquix.co</a>
+            <a href="https://app.smartlead.ai/client-login">Client login</a>
+          </div>
+        </div>
+        <div class="footer-base">
+          <span>© 2026 Acquix</span>
+          <a href="#main">Back to top ↑</a>
+        </div>
+      </div>
     </footer>
   </body>
 </html>
