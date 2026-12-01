@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffffff">
+  <title>Client workspace · Acquix</title>
+  <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/crm/portal.css">
+  <script type="module" src="/crm/portal.js"></script>
+</head>
+<body>
+<header><a href="/" aria-label="Acquix home"><img src="/assets/acquix.webp" alt="Acquix" width="128"></a><span class="divider"></span><span class="portal-name">Client workspace</span><a class="top-action" id="back" href="/">Back to Acquix <span aria-hidden="true">↗</span></a><button class="quiet top-action" id="signout" hidden>Sign out</button></header>
+<main>
+  <section class="access" id="access">
+    <div class="visual">
+      <div class="visual-copy"><span class="kicker"><i></i> CLIENT PORTAL</span><h1>Your campaign,<br><em>in view.</em></h1><p>Follow buyer conversations, review qualified RFQs, and track purchase orders.</p></div>
+      <img class="machine" src="/assets/assembly.webp" alt="" fetchpriority="high">
+    </div>
+    <div class="form-panel"><div class="form-inner">
+      <h2 id="accessTitle">Client login</h2><p class="muted" id="accessText">Use the client ID and password provided by Acquix.</p>
+      <form method="post" id="loginForm"><label>Client ID<input name="handle" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your client ID" maxlength="64" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" maxlength="256" required></label>
+      <button id="loginBtn" class="primary" disabled>Sign in <span aria-hidden="true">→</span></button></form>
+      <form method="post" id="passwordForm" hidden><label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label><button class="primary">Save password</button></form>
+      <p id="accessNotice" class="notice" role="status">Checking portal availability…</p>
+      <p id="legacy" hidden><a href="https://app.smartlead.ai/client-login">Open existing Smartlead client login ↗</a></p>
+      <p class="help">Need access? <a href="mailto:ahsan@acquix.co">Contact Acquix</a></p>
+    </div></div>
+  </section>
+  <section id="workspace" class="workspace" hidden>
+    <p id="workspaceNotice" role="status" class="notice"></p>
+    <div id="admin" hidden>
+      <div class="section-head"><div><span class="kicker"><i></i> ACQUIX ADMIN</span><h1>Client workspaces</h1></div><button class="quiet" id="newClient">Create client</button></div>
+      <div class="admin-row"><label>Workspace<select id="chooseClient"><option value="">Choose a client</option></select></label><form method="post" id="assignForm" hidden><label>Smartlead campaign ID<input name="campaign" type="number" min="1" required></label><button class="quiet">Assign campaign</button></form></div>
+      <p id="adminNotice" role="status" class="notice"></p>
+    </div>
+    <div id="report" hidden>
+      <div class="section-head"><div><span class="kicker"><i></i> CAMPAIGN OVERVIEW</span><h1 id="company"></h1></div><span id="syncState" class="sync"></span></div>
+      <div class="tiles" id="tiles"></div>
+      <section class="card progress-card"><div><h2>First 30 days</h2><p id="window" class="muted"></p></div><strong id="targetLabel"></strong><progress id="targetBar" max="10" value="0"></progress></section>
+      <section class="card"><div class="card-head"><div><h2>RFQ pipeline</h2><p class="muted">Qualified requests your team can take forward.</p></div><label class="filter">Stage<select id="stage"><option value="all">All stages</option><option value="ready">Ready to quote</option><option value="quoted">Quote sent</option><option value="won">PO won</option><option value="lost">Closed lost</option></select></label></div>
+        <div id="pipeline" class="scroll"></div><div class="pager"><button class="quiet" id="prev" hidden>Previous</button><button class="quiet" id="next" hidden>Next page</button></div>
+      </section>
+      <div class="lower"><section class="card"><h2>Campaigns</h2><div id="campaigns"></div></section><section class="card"><h2>Latest activity</h2><div id="activity"></div></section></div>
+    </div>
+  </section>
+</main>
+<dialog id="createDialog"><form method="post" id="createForm"><div class="dialog-head"><h2>Create client</h2><button type="button" class="close" data-close aria-label="Close">×</button></div>
+  <label>Company<input name="name" maxlength="160" required></label><label>Client ID<input name="handle" pattern="[a-z0-9][a-z0-9._\-]{2,63}" minlength="3" maxlength="64" placeholder="e.g. northline" autocapitalize="none" required></label><label>Client email<input name="email" type="email" required></label><div class="pair"><label>Launch date (UTC)<input name="launched" type="date" required></label><label>30-day RFQ target<input name="target" type="number" value="10" min="1" max="10000" required></label></div><button class="primary">Create login</button></form>
+  <div id="credentials" hidden><h2>Client login created</h2><p>Share these details privately. The client will choose a new password on first sign-in.</p><label>Client ID<input id="issuedId" readonly></label><label>Temporary password<input id="issuedPassword" readonly autocomplete="off"></label><button class="primary" data-close>Done</button></div><p class="notice" id="createNotice" role="status"></p></dialog>
+<dialog id="buyerDialog"><form method="post" id="buyerForm"><div class="dialog-head"><h2>Qualified RFQ</h2><button type="button" class="close" data-close aria-label="Close">×</button></div>
+  <strong id="buyerName"></strong><p id="buyerEmail" class="muted"></p><blockquote id="buyerReply"></blockquote>
+  <label>Stage<select name="stage"><option value="ready">Ready to quote</option><option value="quoted">Quote sent</option><option value="won">PO won</option><option value="lost">Closed lost</option></select></label>
+  <div class="pair" id="poFields" hidden><label>PO value (optional)<input name="value" type="number" step="0.01" min="0"></label><label>Currency<input name="currency" maxlength="3" placeholder="USD"></label></div>
+  <button class="primary">Save stage</button><p class="notice" id="buyerNotice" role="status"></p></form></dialog>
+<noscript><p>Please enable JavaScript to open your client workspace.</p></noscript>
+</body></html>
