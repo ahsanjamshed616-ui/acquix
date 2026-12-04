@@ -1,149 +1,145 @@
-const $=id=>document.getElementById(id);
-const text=(id,value)=>{$(id).textContent=value;};
-const show=(id,visible)=>{$(id).hidden=!visible;};
-const data=form=>Object.fromEntries(new FormData(form));
-const el=(tag,content,cls)=>{const node=document.createElement(tag);if(content!=null)node.textContent=content;if(cls)node.className=cls;return node;};
-const stages={ready:'Ready to quote',quoted:'Quote sent',won:'PO won',lost:'Closed lost'};
-const kinds={FIRST_EMAIL_SENT:'First email sent',EMAIL_SENT:'Email sent',EMAIL_REPLY:'Buyer replied',LEAD_CATEGORY_UPDATED:'Buyer category updated',EMAIL_BOUNCE:'Email bounced',LEAD_UNSUBSCRIBED:'Buyer unsubscribed',CAMPAIGN_STATUS_CHANGED:'Campaign status changed'};
-const fmt=new Intl.NumberFormat();
-const when=d=>d?new Date(d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Pending';
-const day=s=>new Date(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
-let me=null,client='',page=0,version=0,sequence=0,loading=false,selected=null;
-async function api(action,body,params={}) {
-  const query=new URLSearchParams({action,...params});
-  const res=await fetch('/api/crm?'+query,{credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json'}:{},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined});
-  let out;
-  try{out=await res.json();}catch{throw Error('The portal is temporarily unavailable. Please try again.');}
-  if(!res.ok){
-    if(res.status===401 && me) loginScreen('Your session expired. Sign in again.');
-    throw Error(out.error||'Please try again.');
-  }
-  return out;
+import {$,el,link,when,overview,leads,leadDetail,emailDetail,analytics,settings} from './views.js';
+
+const pages={overview:'Dashboard',leads:'Leads and opportunities',lead:'Prospect details',email:'Email',analytics:'Analytics',settings:'Settings'};
+const state={account:null,client:'',clients:[],dashboard:null,revision:0,snapshot:'',route:''};
+const show=(id,on)=>{$(id).hidden=!on;};
+function preference(key,value){
+  try{const k='acquix:'+state.account.handle+':'+key;if(value===undefined)return localStorage.getItem(k);localStorage.setItem(k,value);}catch{}
 }
-function clearReport(){
-  version++;sequence++;loading=false;selected=null;page=0;
-  for(const id of ['tiles','pipeline','campaigns','activity'])$(id).replaceChildren();
-  show('report',false);text('company','');text('workspaceNotice','');$('stage').value='all';
+const theme=()=>preference('theme')==='dark'?'dark':'light';
+function applyTheme(value){document.documentElement.dataset.theme=value;preference('theme',value);}
+function path(view,params={}){
+  const query=new URLSearchParams();
+  for(const [name,value] of Object.entries(params)){if(value!=='' && value!=null && name!=='workspace')query.set(name,value);}
+  if(state.account?.admin&&state.client)query.set('workspace',state.client);
+  return '#'+view+(query.size?'?'+query:'');
+}
+function route(){
+  const [name='',params='']=location.hash.slice(1).split('?');
+  return {name:Object.hasOwn(pages,name)?name:'overview',params:new URLSearchParams(params)};
+}
+function go(name,params){const url=path(name,params);if(location.hash===url)refresh(true);else location.hash=url;}
+async function api(action,body,params={}){
+  const query=new URLSearchParams({action,...params});
+  const response=await fetch('/api/crm?'+query,{credentials:'same-origin',cache:'no-store',
+    method:body===undefined?'GET':'POST',headers:body===undefined?{}:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let result;try{result=await response.json();}catch{throw Error('The portal is temporarily unavailable.');}
+  if(!response.ok){if(response.status===401 && state.account)loginScreen('Your session expired. Sign in again.');throw Error(result.error||'Try again.');}
+  return result;
+}
+function resetWorkspace(){
+  state.revision++;state.dashboard=null;state.snapshot='';state.route='';
+  $('pageContent').replaceChildren();$('notificationsList').replaceChildren();$('syncState').textContent='';$('workspaceNotice').textContent='';closePanels();
 }
 function loginScreen(message='',ready=true){
-  me=null;client='';clearReport();
+  resetWorkspace();state.account=null;state.client='';state.clients=[];delete document.documentElement.dataset.theme;
   for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
-  $('loginForm').reset();$('passwordForm').reset();$('chooseClient').replaceChildren();$('buyerForm').reset();
-  for(const id of ['buyerName','buyerEmail','buyerReply','targetLabel','window','syncState','adminNotice'])text(id,'');
-  show('access',true);show('workspace',false);show('admin',false);show('signout',false);show('back',true);
-  show('loginForm',true);show('passwordForm',false);show('legacy',!ready);
-  $('loginBtn').disabled=!ready;text('accessTitle','Client login');text('accessText','Use the client ID and password provided by Acquix.');text('accessNotice',message);
+  for(const id of ['loginForm','passwordForm','createForm','assignForm'])$(id).reset();
+  for(const id of ['greeting','accountName','avatar','adminNotice'])$(id).textContent='';
+  $('chooseClient').replaceChildren();show('workspace',false);show('loginHeader',true);show('access',true);show('back',true);show('signout',false);
+  show('loginForm',true);show('passwordForm',false);show('legacy',!ready);$('loginBtn').disabled=!ready;
+  $('accessTitle').textContent='Client login';$('accessText').textContent='Use the client ID and password provided by Acquix.';$('accessNotice').textContent=message;
+}
+async function signout(){
+  try{await api('logout',{});history.replaceState(null,'',location.pathname);loginScreen('You have signed out.');}
+  catch(e){$(state.account?.mustChange?'accessNotice':'workspaceNotice').textContent=e.message;}
+}
+async function password(value){await api('password',{password:value});loginScreen('Password saved. Sign in with your new password.');}
+async function loadClients(preferred){
+  const {clients}=await api('clients');state.clients=clients;
+  const chosen=[preferred,route().params.get('workspace'),preference('workspace'),clients.find(c=>c.crm_accounts?.some(a=>a.active))?.id,clients[0]?.id].find(id=>clients.some(c=>c.id===id));
+  state.client=chosen||'';$('chooseClient').replaceChildren(...clients.map(c=>new Option(c.name+(c.crm_accounts?.some(a=>a.active)?'':' · suspended'),c.id)));
+  $('chooseClient').value=state.client;show('assignForm',Boolean(state.client));if(state.client)preference('workspace',state.client);else $('admin').open=true;
 }
 async function session(view){
-  if(!view.signedIn){loginScreen(view.configured?'':'The new portal is being connected. Existing clients can use their Smartlead login below.',view.configured);return;}
-  me=view.account;show('back',false);show('signout',true);show('legacy',false);text('accessNotice','');
-  if(me.mustChange){
-    show('access',true);show('loginForm',false);show('passwordForm',true);text('accessTitle','Choose a password');text('accessText','Set a password of at least 12 characters for your workspace.');
-    return;
+  if(!view.signedIn){loginScreen(view.configured?'':'The portal is awaiting configuration.',view.configured);return;}
+  state.account=view.account;
+  if(view.account.mustChange){
+    show('back',false);show('signout',true);show('loginForm',false);show('passwordForm',true);
+    $('accessTitle').textContent='Choose a password';$('accessText').textContent='Set a password of at least 12 characters for your workspace.';$('accessNotice').textContent='';return;
   }
-  show('access',false);show('workspace',true);show('admin',me.admin);client=me.clientId||'';
-  if(me.admin) await loadClients();
-  if(client) await refresh();
+  applyTheme(theme());show('loginHeader',false);show('access',false);show('workspace',true);show('admin',state.account.admin);
+  if(state.account.admin)await loadClients();else state.client=state.account.clientId;
+  await refresh(true);
 }
-async function loadClients(choice=client){
-  const result=await api('clients');
-  $('chooseClient').replaceChildren(new Option('Choose a client',''),...result.clients.map(c=>new Option(c.name+' · '+(c.crm_accounts[0]?.handle||'No login'),c.id)));
-  if(result.clients.some(c=>c.id===choice)){$('chooseClient').value=choice;client=choice;}
-  else client='';
-  show('assignForm',Boolean(client));
-  text('adminNotice',result.clients.length?'':'Create a client to open their workspace and assign a campaign.');
-}
-function tile(title,value,sub){
-  const n=el('div',null,'tile');n.append(el('span',title),el('strong',value),el('small',sub));return n;
-}
-function list(root,items,empty,render){
-  $(root).replaceChildren(...(items.length?items.map(render):[el('p',empty,'empty')]));
-}
-function row(title,detail,sub){
-  const n=el('div',null,'row');n.append(el('strong',title),el('p',detail));if(sub)n.append(el('small',sub));return n;
-}
-function openBuyer(b){
-  selected=b;const f=$('buyerForm');f.reset();f.elements.stage.value=b.outcome;f.elements.value.value=b.po_value??'';f.elements.currency.value=b.currency||'';
-  text('buyerName',b.name||b.email);text('buyerEmail',b.email);text('buyerReply',b.last_reply||'No reply text is available for this RFQ.');text('buyerNotice','');
-  show('poFields',b.outcome==='won');$('buyerDialog').showModal();
-}
-function pipeline(buyers){
-  if(!buyers.length){$('pipeline').replaceChildren(el('p','No qualified RFQs in this view. Buyers appear here when marked Qualified RFQ in Smartlead.','empty'));return;}
-  const table=el('table'),head=table.createTHead().insertRow(),body=table.createTBody();
-  for(const label of ['Buyer','Campaign','Stage'])head.append(el('th',label));
-  for(const b of buyers){
-    const r=body.insertRow(),td=r.insertCell(),btn=el('button',b.name||b.email);btn.type='button';btn.addEventListener('click',()=>openBuyer(b));td.append(btn);
-    if(b.name)td.append(el('small',b.email));r.insertCell().textContent=b.crm_campaigns.name;r.insertCell().append(el('span',stages[b.outcome],'pill'));
+function closePanels(){show('notificationPanel',false);$('notifications').setAttribute('aria-expanded','false');$('workspace').classList.remove('nav-open');$('navToggle').setAttribute('aria-expanded','false');}
+function chrome(view){
+  const now=new Date(),hours=now.getHours(),period=hours<12?'morning':hours<18?'afternoon':'evening';
+  const handle=state.account.handle,company=state.dashboard?.client.name;
+  const display=state.account.admin?handle.charAt(0).toUpperCase()+handle.slice(1):company||handle;
+  $('greeting').textContent='Good '+period+', '+display;$('today').textContent=now.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  $('avatar').textContent=display.trim().split(/\s+/).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  $('accountName').textContent=handle;$('account').href=path('settings');$('account').setAttribute('aria-label','Account settings for '+handle);
+  $('pageTitle').textContent=pages[view];document.title=pages[view]+' · Acquix';$('rail').querySelector('.brand').href=path('overview');
+  const active=view==='lead'||view==='email'?'leads':view;
+  for(const a of document.querySelectorAll('[data-nav]')){
+    if(a.dataset.nav==='support')continue;a.href=path(a.dataset.nav);
+    if(a.dataset.nav===active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
-  $('pipeline').replaceChildren(table);
-}
-function render(d){
-  const g=d.campaigns,s=d.summary,c=d.client, stamps=g.map(r=>r.synced_at&&Date.parse(r.synced_at)).filter(Boolean);
-  const complete=g.length>0&&g.every(r=>r.history_complete),full=g.length>0&&stamps.length===g.length;
-  let status='Awaiting campaign assignment';
-  if(g.length){
-    if(!full)status='Waiting for first sync';
-    else if(Date.now()-Math.min(...stamps)>45*60000)status='Sync delayed · '+when(Math.min(...stamps));
-    else status=(complete?'Last synced ':'Importing history · ')+when(Math.min(...stamps));
-  }
-  text('company',c.name);text('syncState',status);
-  const num=(n)=>g.length?fmt.format(n):'—';
-  $('tiles').replaceChildren(tile('Buyers contacted',num(s.buyers),'Unique email addresses'),tile('Buyers who replied',num(s.responses),'Unique email addresses'),tile('Ready to quote',num(s.ready),'Qualified RFQs awaiting a quote'),tile('Purchase orders won',num(s.won),'Recorded by your team'));
-  const start=Date.parse(c.launched+'T00:00:00Z'),end=new Date(start+29*86400000);
-  text('window',day(start)+' – '+day(end)+' (UTC)');text('targetLabel',num(s.first30)+' / '+fmt.format(c.target)+' qualified RFQs');$('targetBar').max=c.target;$('targetBar').value=Math.min(s.first30,c.target);
-  pipeline(d.buyers);show('prev',page>0);show('next',d.more);
-  list('campaigns',g,'Assigned Smartlead campaigns appear here.',r=>{
-    const display=n=>n==null?'—':fmt.format(n);
-    const box=row(r.name,(r.status||'Awaiting status')+' · '+display(r.sent)+' emails sent · '+display(r.replies)+' replies','Last sync '+when(r.synced_at));
-    const m=r.metrics||{},details=el('details'),dl=el('dl');
-    details.append(el('summary','Campaign metrics'));
-    const followups=r.sent!=null&&m.unique_sent_count!=null?Math.max(0,r.sent-m.unique_sent_count):null;
-    for(const [name,value] of Object.entries({'Leads in campaign':m.leads,'Unique buyers contacted':m.unique_sent_count,'Follow-up emails':followups,'Interested buyers':m.interested,'Tracked opens':m.open_count,'Tracked clicks':m.click_count,'Bounces':m.bounce_count,'Unsubscribes':m.unsubscribed_count})){
-      dl.append(el('dt',name),el('dd',display(value)));
-    }
-    details.append(dl);box.append(details);return box;
-  });
-  list('activity',d.events,'New campaign activity will appear here.',e=>row(kinds[e.kind]||e.kind,(e.email||e.crm_campaigns.name)+' · '+when(e.happened_at),e.detail?.slice(0,180)));
-  show('report',true);
+  const g=state.dashboard?.campaigns||[];
+  const stamp=g.every(c=>c.synced_at)&&g.length?Math.min(...g.map(c=>Date.parse(c.synced_at))):null;
+  $('syncState').textContent=view==='settings'?'':!g.length?'Awaiting campaign assignment':!stamp?'Waiting for first sync':(Date.now()-stamp>45*60000?'Sync delayed · ':'Synced ')+when(stamp);
+  const rows=state.dashboard?.activity||[],seen=preference('seen:'+state.client)||'';
+  $('notificationsList').replaceChildren(...(rows.length?rows.map(r=>{
+    const a=link('',path('email',{id:r.id}));a.append(el('strong',r.direction==='reply'?'Reply from '+(r.name||r.email):'Email sent to '+(r.name||r.email)),el('small',(r.subject||'(No subject)')+' · '+when(r.occurred_at)));return a;
+  }):[el('p','No email notifications yet.','subtle')]));
+  show('unreadDot',!!rows[0] && rows[0].id!==seen && $('notificationPanel').hidden);
 }
 async function refresh(force=false){
-  if(!me||me.mustChange||!client||loading&&!force)return;
-  const rev=version,serial=++sequence;loading=true;
+  if(!state.account||state.account.mustChange)return;
+  const {name,params}=route(),requested=params.get('workspace');
+  if(state.account.admin&&requested&&requested!==state.client&&state.clients.some(c=>c.id===requested)){
+    state.client=requested;$('chooseClient').value=requested;preference('workspace',requested);resetWorkspace();
+  }
+  const routeKey=state.client+'|'+location.hash;
+  const changed=state.route!==routeKey;
+  if(changed){state.route=routeKey;state.snapshot='';$('pageContent').replaceChildren();closePanels();$('workspaceNotice').textContent='';}
+  const rev=++state.revision,ctx={url:path,go,theme,applyTheme,account:state.account,password,logout:signout};
+  chrome(name);
+  if(!state.client&&name!=='settings'){
+    $('pageContent').replaceChildren(el('p','Create a client workspace to start tracking outreach.','card'));return;
+  }
+  if(name==='settings'&&!changed&&!force)return;
+  const extra=Object.fromEntries(params);delete extra.workspace;delete extra.action;extra.client=state.client;
+  const action={leads:'leads',lead:'lead',email:'email',analytics:'analytics'}[name];
+  $('refresh').setAttribute('aria-busy','true');
   try{
-    const d=await api('dashboard',null,{client,stage:$('stage').value,page});
-    if(rev===version&&serial===sequence){render(d);text('workspaceNotice','');}
-  }catch(e){if(rev===version&&serial===sequence)text('workspaceNotice',e.message);}
-  finally{if(rev===version&&serial===sequence)loading=false;}
+    const [dashboard,detail]=await Promise.all([state.client?api('dashboard',undefined,{client:state.client}):null,action?api(action,undefined,extra):null]);
+    if(rev!==state.revision)return;
+    state.dashboard=dashboard;ctx.dashboard=dashboard;chrome(name);$('workspaceNotice').textContent='';
+    const snapshot=JSON.stringify([routeKey,dashboard,detail]);
+    if(snapshot===state.snapshot && !changed)return;
+    if(!force&&!changed&&name==='leads'&&$('pageContent').contains(document.activeElement)&&document.activeElement.matches('select,input'))return;
+    state.snapshot=snapshot;
+    const render={overview:()=>overview(dashboard,ctx),leads:()=>leads(detail,ctx,params),lead:()=>leadDetail(detail,ctx,params),
+      email:()=>emailDetail(detail,ctx),analytics:()=>analytics(detail,ctx,params),settings:()=>settings(ctx)};
+    $('pageContent').replaceChildren(...render[name]());
+  }catch(e){if(rev===state.revision)$('workspaceNotice').textContent=e.message;}
+  finally{if(rev===state.revision)$('refresh').removeAttribute('aria-busy');}
 }
 function form(id,notice,work){
-  $(id).addEventListener('submit',async event=>{
-    event.preventDefault();const f=event.currentTarget;const btn=f.querySelector('button:not([type="button"])');if(btn.disabled)return;
-    btn.disabled=true;text(notice,'');
-    try{await work(f);}catch(e){text(notice,e.message);}finally{btn.disabled=false;}
-  });
+  $(id).onsubmit=async event=>{event.preventDefault();const f=event.currentTarget,b=f.querySelector('button:not([type="button"])');if(b.disabled)return;b.disabled=true;$(notice).textContent='';
+    try{await work(f);}catch(err){$(notice).textContent=err.message;}finally{b.disabled=false;}};
 }
-form('loginForm','accessNotice',async f=>{const view=await api('login',data(f));f.reset();await session(view);});
-form('passwordForm','accessNotice',async f=>{const d=data(f);if(d.password!==d.confirm)throw Error('The passwords do not match.');await api('password',{password:d.password});loginScreen('Password saved. Sign in with your new password.');});
-$('signout').onclick=async()=>{try{await api('logout',{});loginScreen('You have signed out.');}catch(e){text(me?.mustChange?'accessNotice':'workspaceNotice',e.message);}};
-$('chooseClient').onchange=async e=>{clearReport();client=e.target.value;show('assignForm',Boolean(client));text('adminNotice','');await refresh();};
-$('stage').onchange=()=>{page=0;refresh(true);};
-$('prev').onclick=()=>{page=Math.max(0,page-1);refresh(true);};$('next').onclick=()=>{page++;refresh(true);};
-$('newClient').onclick=()=>{show('createForm',true);show('credentials',false);$('createForm').reset();$('createForm').elements.launched.value=new Date().toISOString().slice(0,10);text('createNotice','');$('createDialog').showModal();};
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
-  const dialog=b.closest('dialog');
-  if(dialog.id==='createDialog'){$('issuedId').value='';$('issuedPassword').value='';}
-  dialog.close();
-});
-$('createDialog').addEventListener('close',()=>{$('issuedId').value='';$('issuedPassword').value='';$('createForm').reset();});
-$('buyerDialog').addEventListener('close',()=>{selected=null;});
-form('createForm','createNotice',async f=>{
-  const r=await api('provision',data(f));show('createForm',false);show('credentials',true);$('issuedId').value=r.handle;$('issuedPassword').value=r.password;
-  clearReport();await loadClients(r.clientId);await refresh();
-});
-form('assignForm','adminNotice',async f=>{const r=await api('assign',{...data(f),client});f.reset();text('adminNotice',r.name+' assigned. The scheduled sync will import campaign data.');await refresh(true);});
-$('buyerForm').elements.stage.onchange=e=>show('poFields',e.target.value==='won');
-form('buyerForm','buyerNotice',async f=>{if(!selected)return;const d=data(f);await api('outcome',{client,buyer:selected.id,previous:selected.outcome,stage:d.stage,value:d.stage==='won'?d.value:'',currency:d.currency.toUpperCase()});$('buyerDialog').close();await refresh(true);});
+const data=form=>Object.fromEntries(new FormData(form));
+form('loginForm','accessNotice',async f=>{const result=await api('login',data(f));f.reset();await session(result);});
+form('passwordForm','accessNotice',async f=>{const d=data(f);if(d.password!==d.confirm)throw Error('The passwords do not match.');await password(d.password);});
+$('signout').onclick=signout;$('railLogout').onclick=signout;$('refresh').onclick=()=>refresh(true);
+$('navToggle').onclick=()=>{const on=$('workspace').classList.toggle('nav-open');$('navToggle').setAttribute('aria-expanded',String(on));};
+$('notifications').onclick=()=>{const on=$('notificationPanel').hidden;show('notificationPanel',on);$('notifications').setAttribute('aria-expanded',String(on));
+  if(on&&state.dashboard?.activity[0]){preference('seen:'+state.client,state.dashboard.activity[0].id);show('unreadDot',false);}};
+document.addEventListener('click',e=>{if(!e.target.closest('.pop-wrap')){show('notificationPanel',false);$('notifications').setAttribute('aria-expanded','false');}
+  if(!e.target.closest('#rail,#navToggle') || e.target.closest('#rail a')){$('workspace').classList.remove('nav-open');$('navToggle').setAttribute('aria-expanded','false');}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanels();});
+$('chooseClient').onchange=e=>{state.client=e.target.value;preference('workspace',state.client);resetWorkspace();show('assignForm',!!state.client);go('overview');};
+$('newClient').onclick=()=>{show('createForm',true);show('credentials',false);$('createForm').reset();$('createForm').elements.launched.value=new Date().toISOString().slice(0,10);$('createNotice').textContent='';$('createDialog').showModal();};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('createDialog').onclose=()=>{$('issuedId').value='';$('issuedPassword').value='';$('createForm').reset();};
+form('createForm','createNotice',async f=>{const r=await api('provision',data(f));show('createForm',false);show('credentials',true);$('issuedId').value=r.handle;$('issuedPassword').value=r.password;
+  resetWorkspace();await loadClients(r.clientId);go('overview');});
+form('assignForm','adminNotice',async f=>{const r=await api('assign',{...data(f),client:state.client});f.reset();$('adminNotice').textContent=r.name+' assigned. The next sync will import its prospects.';await refresh(true);});
+window.addEventListener('hashchange',()=>refresh(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
 setInterval(()=>{if(!document.hidden)refresh();},30000);
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-api('session').then(session).catch(e=>{if(me){text('workspaceNotice',e.message);}else{loginScreen(e.message,true);}});
+api('session').then(session).catch(e=>{if(state.account)$('workspaceNotice').textContent=e.message;else loginScreen(e.message);});

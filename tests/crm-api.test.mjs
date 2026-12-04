@@ -36,9 +36,9 @@ test('login, cookie session, scoped reads and writes, first-login restriction',a
   if(path.endsWith('/admin/users/'+uid)) return Response.json({id:uid,email:'client@example.invalid'});
   if(path.endsWith('/token'))return Response.json({access_token:jwt,user:{id:uid},expires_in:3600});
   if(path.endsWith('/user'))return Response.json({id:uid});
-  if(path.endsWith('/crm_summary'))return Response.json({buyers:2});
+  if(path.endsWith('/crm_overview_counts'))return Response.json({buyers:2});
   if(path.endsWith('/crm_clients'))return Response.json([{id:cid,name:'Northline',target:10}]);
-  if(path.endsWith('/crm_buyers')||path.endsWith('/crm_events')||path.endsWith('/crm_campaigns'))return Response.json([]);
+  if(path.endsWith('/crm_buyers')||path.endsWith('/crm_correspondence')||path.endsWith('/crm_campaigns'))return Response.json([]);
   throw Error('Unexpected upstream');
  });
  const login=await handle(request('login','POST',{handle:'northline',password:'fixture only'}));
@@ -51,8 +51,8 @@ test('login, cookie session, scoped reads and writes, first-login restriction',a
  assert.equal((await read('clients')).status,403);
  assert.equal((await handle(request('provision','POST',{}, {cookie}))).status,403);
  const own=await read('dashboard');assert.equal(own.status,200);assert.equal((await own.json()).client.id,cid);
- for(const q of seen.filter(u=>u.pathname.endsWith('/crm_events')||u.pathname.endsWith('/crm_buyers')))assert.equal(q.searchParams.get('crm_campaigns.client_id'),'eq.'+cid);
- assert.equal((await handle(request('outcome','POST',{client:other,buyer:uid,stage:'won',previous:'ready'}, {cookie}))).status,403);
+ for(const q of seen.filter(u=>u.pathname.endsWith('/crm_correspondence')))assert.equal(q.searchParams.get('client_id'),'eq.'+cid);
+ for(const action of ['leads','email','lead','analytics'])assert.equal((await read(action+'&client='+other)).status,403);
  mustChange=true;assert.equal((await read('dashboard')).status,403);
 });
 test('reconciliation imports analytics and history and preserves cached totals if Smartlead fails',async t=>{
@@ -64,6 +64,7 @@ test('reconciliation imports analytics and history and preserves cached totals i
   if(u.host==='server.smartlead.ai'){
    if(failSource)return new Response('',{status:503});
    if(u.pathname.endsWith('/analytics'))return Response.json({id:9,name:'Manufacturing',status:'ACTIVE',sent_count:'5',reply_count:'1',unique_sent_count:'3',open_count:'4'});
+   if(u.pathname.endsWith('/leads'))return Response.json({total_leads:'0',data:[]});
    return Response.json({total_stats:1,data:[{lead_email:'buyer@example.invalid',sent_time:'2026-11-15T12:00:00Z',lead_category:'Qualified RFQ'}]});
   }
   if(u.pathname.endsWith('/crm_ingest')){ingest.push(JSON.parse(options.body));return new Response(null,{status:204});}
@@ -71,6 +72,6 @@ test('reconciliation imports analytics and history and preserves cached totals i
   return Response.json([{id:9,name:'Manufacturing',history_offset:0,history_complete:false,attempted_at:null}]);
  });
  assert.deepEqual(await syncCampaigns(),{checked:1});
- assert.equal(ingest[0].p_items[0].qualified,true);assert.equal(writes[1].sent,5);assert.equal(writes[1].metrics.unique_sent_count,3);assert.equal(writes[1].history_complete,true);
+ assert.equal(ingest[0].p_items[0].qualified,true);assert.equal(writes.at(-1).sent,5);assert.equal(writes.at(-1).metrics.unique_sent_count,3);assert.equal(writes.at(-1).history_complete,true);
  failSource=true;await assert.rejects(syncCampaigns(),/could not sync/);assert.equal(writes.filter(w=>'synced_at' in w).length,1);
 });

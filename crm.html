@@ -5,14 +5,15 @@
   <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#ffffff">
   <title>Client workspace · Acquix</title>
   <link rel="icon" href="/assets/icon.png"><link rel="stylesheet" href="/crm/portal.css">
+  <link rel="stylesheet" href="/crm/workspace.css">
   <script type="module" src="/crm/portal.js"></script>
 </head>
 <body>
-<header><a href="/" aria-label="Acquix home"><img src="/assets/acquix.webp" alt="Acquix" width="128"></a><span class="divider"></span><span class="portal-name">Client workspace</span><a class="top-action" id="back" href="/">Back to Acquix <span aria-hidden="true">↗</span></a><button class="quiet top-action" id="signout" hidden>Sign out</button></header>
+<header id="loginHeader"><a href="/" aria-label="Acquix home"><img src="/assets/acquix.webp" alt="Acquix" width="128"></a><span class="divider"></span><span class="portal-name">Client workspace</span><a class="top-action" id="back" href="/">Back to Acquix <span aria-hidden="true">↗</span></a><button class="quiet top-action" id="signout" hidden>Sign out</button></header>
 <main>
   <section class="access" id="access">
     <div class="visual">
-      <div class="visual-copy"><span class="kicker"><i></i> CLIENT PORTAL</span><h1>Your campaign,<br><em>in view.</em></h1><p>Follow buyer conversations, review qualified RFQs, and track purchase orders.</p></div>
+      <div class="visual-copy"><span class="kicker"><i></i> CLIENT PORTAL</span><h1>Your campaign,<br><em>in view.</em></h1><p>Follow your outreach, read buyer replies, and review qualified RFQs.</p></div>
       <img class="machine" src="/assets/assembly.webp" alt="" fetchpriority="high">
     </div>
     <div class="form-panel"><div class="form-inner">
@@ -26,31 +27,30 @@
       <p class="help">Need access? <a href="mailto:ahsan@acquix.co">Contact Acquix</a></p>
     </div></div>
   </section>
-  <section id="workspace" class="workspace" hidden>
-    <p id="workspaceNotice" role="status" class="notice"></p>
-    <div id="admin" hidden>
-      <div class="section-head"><div><span class="kicker"><i></i> ACQUIX ADMIN</span><h1>Client workspaces</h1></div><button class="quiet" id="newClient">Create client</button></div>
-      <div class="admin-row"><label>Workspace<select id="chooseClient"><option value="">Choose a client</option></select></label><form method="post" id="assignForm" hidden><label>Smartlead campaign ID<input name="campaign" type="number" min="1" required></label><button class="quiet">Assign campaign</button></form></div>
-      <p id="adminNotice" role="status" class="notice"></p>
+<svg class="symbol-bank" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><symbol id="i-overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol><symbol id="i-leads" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M15 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5"/></symbol><symbol id="i-analytics" viewBox="0 0 24 24"><path d="M3 3v18h18M7 16v-4m5 4V8m5 8v-6"/></symbol><symbol id="i-support" viewBox="0 0 24 24"><path d="M3 13v-2a9 9 0 0 1 18 0v4a5 5 0 0 1-5 5h-3"/><rect x="2" y="10" width="4" height="7" rx="2"/><rect x="18" y="10" width="4" height="7" rx="2"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="m9 3 1-1h4l1 3 3-.2 2 3-1.5 2.5L21 13l-1 3-3 .5-1 3-3 1-2-2-3 1-2-2 .5-3L3 12l1-3 3-.5z"/><circle cx="12" cy="11.5" r="3"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5 9a8 8 0 0 1 13-4l2 3M4 16l2 3a8 8 0 0 0 13-4"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M9 20a3 3 0 0 0 6 0"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol><symbol id="i-sent" viewBox="0 0 24 24"><path d="m21 3-6 18-4-8-8-4 18-6ZM11 13l10-10"/></symbol><symbol id="i-replies" viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h9a8 8 0 0 1 8 8"/></symbol><symbol id="i-qualified" viewBox="0 0 24 24"><path d="m12 2 8 4v6c0 4-3.5 7-8 10-4.5-3-8-6-8-10V6z"/><path d="m8.5 11.5 2.3 2.3 4.7-5"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></symbol><symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H5v16h5m4-12 4 4-4 4m-5-4h9"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol></defs></svg>
+<section id="workspace" class="shell" hidden>
+  <aside id="rail" class="rail"><a class="brand" href="#overview" aria-label="Acquix overview"><img src="/assets/acquix.webp" alt="Acquix"></a>
+    <nav aria-label="Workspace navigation"><a href="#overview" data-nav="overview"><svg class="icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a><a href="#leads" data-nav="leads"><svg class="icon" aria-hidden="true"><use href="#i-leads"></use></svg><span>Leads and opportunities</span></a><a href="#analytics" data-nav="analytics"><svg class="icon" aria-hidden="true"><use href="#i-analytics"></use></svg><span>Analytics</span></a><a href="mailto:ahsan@acquix.co" data-nav="support"><svg class="icon" aria-hidden="true"><use href="#i-support"></use></svg><span>Support</span></a><a href="#settings" data-nav="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg><span>Settings</span></a></nav><div class="rail-bottom"><button id="railLogout"><svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>Sign out</button></div>
+  </aside>
+  <div class="surface">
+    <div class="toolbar"><button id="navToggle" class="icon-button mobile-toggle" aria-label="Open navigation" aria-expanded="false" aria-controls="rail"><svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+      <div class="greeting"><strong id="greeting"></strong><span id="today"></span></div>
+      <div class="toolbar-actions"><button id="refresh" class="utility" title="Refresh workspace"><svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg><span>Refresh</span></button>
+        <div class="pop-wrap"><button id="notifications" class="icon-button" aria-label="Notifications" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><i id="unreadDot" hidden></i></button>
+          <section id="notificationPanel" class="popover" hidden><h2>Notifications</h2><div id="notificationsList"></div></section></div>
+        <a id="account" class="account" href="#settings"><span id="avatar" class="avatar"></span><span id="accountName"></span><svg class="icon" aria-hidden="true"><use href="#i-chevron"></use></svg></a>
+      </div>
     </div>
-    <div id="report" hidden>
-      <div class="section-head"><div><span class="kicker"><i></i> CAMPAIGN OVERVIEW</span><h1 id="company"></h1></div><span id="syncState" class="sync"></span></div>
-      <div class="tiles" id="tiles"></div>
-      <section class="card progress-card"><div><h2>First 30 days</h2><p id="window" class="muted"></p></div><strong id="targetLabel"></strong><progress id="targetBar" max="10" value="0"></progress></section>
-      <section class="card"><div class="card-head"><div><h2>RFQ pipeline</h2><p class="muted">Qualified requests your team can take forward.</p></div><label class="filter">Stage<select id="stage"><option value="all">All stages</option><option value="ready">Ready to quote</option><option value="quoted">Quote sent</option><option value="won">PO won</option><option value="lost">Closed lost</option></select></label></div>
-        <div id="pipeline" class="scroll"></div><div class="pager"><button class="quiet" id="prev" hidden>Previous</button><button class="quiet" id="next" hidden>Next page</button></div>
-      </section>
-      <div class="lower"><section class="card"><h2>Campaigns</h2><div id="campaigns"></div></section><section class="card"><h2>Latest activity</h2><div id="activity"></div></section></div>
+    <div class="canvas"><p id="workspaceNotice" class="notice" role="status"></p>
+      <details id="admin" hidden><summary>Manage client workspaces</summary><div class="admin-tools"><label>Workspace<select id="chooseClient"></select></label><button class="quiet" id="newClient">Create client</button><form id="assignForm" hidden><label>Smartlead campaign ID<input name="campaign" type="number" min="1" required></label><button class="quiet">Assign campaign</button></form></div><p id="adminNotice" class="notice" role="status"></p></details>
+      <div class="page-head"><h1 id="pageTitle">Dashboard</h1><span id="syncState" class="freshness"></span></div>
+      <div id="pageContent" aria-live="off"></div>
     </div>
-  </section>
+  </div>
+</section>
 </main>
 <dialog id="createDialog"><form method="post" id="createForm"><div class="dialog-head"><h2>Create client</h2><button type="button" class="close" data-close aria-label="Close">×</button></div>
   <label>Company<input name="name" maxlength="160" required></label><label>Client ID<input name="handle" pattern="[a-z0-9][a-z0-9._\-]{2,63}" minlength="3" maxlength="64" placeholder="e.g. northline" autocapitalize="none" required></label><label>Client email<input name="email" type="email" required></label><div class="pair"><label>Launch date (UTC)<input name="launched" type="date" required></label><label>30-day RFQ target<input name="target" type="number" value="10" min="1" max="10000" required></label></div><button class="primary">Create login</button></form>
   <div id="credentials" hidden><h2>Client login created</h2><p>Share these details privately. The client will choose a new password on first sign-in.</p><label>Client ID<input id="issuedId" readonly></label><label>Temporary password<input id="issuedPassword" readonly autocomplete="off"></label><button class="primary" data-close>Done</button></div><p class="notice" id="createNotice" role="status"></p></dialog>
-<dialog id="buyerDialog"><form method="post" id="buyerForm"><div class="dialog-head"><h2>Qualified RFQ</h2><button type="button" class="close" data-close aria-label="Close">×</button></div>
-  <strong id="buyerName"></strong><p id="buyerEmail" class="muted"></p><blockquote id="buyerReply"></blockquote>
-  <label>Stage<select name="stage"><option value="ready">Ready to quote</option><option value="quoted">Quote sent</option><option value="won">PO won</option><option value="lost">Closed lost</option></select></label>
-  <div class="pair" id="poFields" hidden><label>PO value (optional)<input name="value" type="number" step="0.01" min="0"></label><label>Currency<input name="currency" maxlength="3" placeholder="USD"></label></div>
-  <button class="primary">Save stage</button><p class="notice" id="buyerNotice" role="status"></p></form></dialog>
-<noscript><p>Please enable JavaScript to open your client workspace.</p></noscript>
+<noscript><p>Enable JavaScript to open your Acquix workspace.</p></noscript>
 </body></html>
