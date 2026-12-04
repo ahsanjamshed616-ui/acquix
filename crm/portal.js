@@ -1,5 +1,7 @@
 import {$,el,link,when,overview,leads,leadDetail,emailDetail,analytics,settings} from './views.js';
 
+import {warmupOverview,warmupLeads,warmupAnalytics} from './warmup.js';
+
 const pages={overview:'Dashboard',leads:'Leads and opportunities',lead:'Prospect details',email:'Email',analytics:'Analytics',settings:'Settings'};
 const state={account:null,client:'',clients:[],dashboard:null,revision:0,snapshot:'',route:''};
 const show=(id,on)=>{$(id).hidden=!on;};
@@ -48,7 +50,7 @@ async function password(value){await api('password',{password:value});loginScree
 async function loadClients(preferred){
   const {clients}=await api('clients');state.clients=clients;
   const chosen=[preferred,route().params.get('workspace'),preference('workspace'),clients.find(c=>c.crm_accounts?.some(a=>a.active))?.id,clients[0]?.id].find(id=>clients.some(c=>c.id===id));
-  state.client=chosen||'';$('chooseClient').replaceChildren(...clients.map(c=>new Option(c.name+(c.crm_accounts?.some(a=>a.active)?'':' · suspended'),c.id)));
+  state.client=chosen||'';$('chooseClient').replaceChildren(...clients.map(c=>new Option(c.name+(c.workspace_type==='warmup'||c.crm_accounts?.some(a=>a.active)?'':' · suspended'),c.id)));
   $('chooseClient').value=state.client;show('assignForm',Boolean(state.client));if(state.client)preference('workspace',state.client);else $('admin').open=true;
 }
 async function session(view){
@@ -79,6 +81,17 @@ function chrome(view){
   const g=state.dashboard?.campaigns||[];
   const stamp=g.every(c=>c.synced_at)&&g.length?Math.min(...g.map(c=>Date.parse(c.synced_at))):null;
   $('syncState').textContent=view==='settings'?'':!g.length?'Awaiting campaign assignment':!stamp?'Waiting for first sync':(Date.now()-stamp>45*60000?'Sync delayed · ':'Synced ')+when(stamp);
+  const boxes=state.dashboard?.warmup;
+  if(state.account.admin)show('assignForm',Boolean(state.client)&&!boxes);
+  if(boxes){
+    if(view==='overview'){$('pageTitle').textContent='Warmup dashboard';document.title='Warmup dashboard · Acquix';}
+    const stamps=boxes.map(b=>b.synced_at&&Date.parse(b.synced_at));
+    const oldest=stamps.length&&stamps.every(Boolean)?Math.min(...stamps):null;
+    $('syncState').textContent=view==='settings'?'':oldest?((Date.now()-oldest>45*60000?'Sync delayed · ':'Synced ')+when(oldest)):'Waiting for inbox sync';
+    const watch=boxes.filter(b=>b.status!=='ACTIVE'||!b.synced_at||Date.now()-Date.parse(b.synced_at)>45*60000);
+    $('notificationsList').replaceChildren(...(watch.length?watch.map(b=>link(b.email+' · '+(b.status!=='ACTIVE'?(b.status||'Awaiting status'):'Sync delayed'),path('leads',{mode:'inboxes',inbox:b.id}))):[el('p','All assigned inboxes are active and up to date.','subtle')]));
+    show('unreadDot',!!watch.length&&$('notificationPanel').hidden);return;
+  }
   const rows=state.dashboard?.activity||[],seen=preference('seen:'+state.client)||'';
   $('notificationsList').replaceChildren(...(rows.length?rows.map(r=>{
     const a=link('',path('email',{id:r.id}));a.append(el('strong',r.direction==='reply'?'Reply from '+(r.name||r.email):'Email sent to '+(r.name||r.email)),el('small',(r.subject||'(No subject)')+' · '+when(r.occurred_at)));return a;
@@ -101,18 +114,23 @@ async function refresh(force=false){
   }
   if(name==='settings'&&!changed&&!force)return;
   const extra=Object.fromEntries(params);delete extra.workspace;delete extra.action;extra.client=state.client;
-  const action={leads:'leads',lead:'lead',email:'email',analytics:'analytics'}[name];
   $('refresh').setAttribute('aria-busy','true');
   try{
-    const [dashboard,detail]=await Promise.all([state.client?api('dashboard',undefined,{client:state.client}):null,action?api(action,undefined,extra):null]);
+    const dashboard=state.client?await api('dashboard',undefined,{client:state.client}):null;
+    if(rev!==state.revision)return;
+    const warm=dashboard?.client.workspace_type==='warmup';
+    if(warm && (name==='lead'||name==='email')){go('leads');return;}
+    const action=warm?{leads:params.get('mode')==='inboxes'?null:'warmup-activity',analytics:'warmup-series'}[name]:
+      {leads:'leads',lead:'lead',email:'email',analytics:'analytics'}[name];
+    const detail=action?await api(action,undefined,extra):null;
     if(rev!==state.revision)return;
     state.dashboard=dashboard;ctx.dashboard=dashboard;chrome(name);$('workspaceNotice').textContent='';
     const snapshot=JSON.stringify([routeKey,dashboard,detail]);
     if(snapshot===state.snapshot && !changed)return;
     if(!force&&!changed&&name==='leads'&&$('pageContent').contains(document.activeElement)&&document.activeElement.matches('select,input'))return;
     state.snapshot=snapshot;
-    const render={overview:()=>overview(dashboard,ctx),leads:()=>leads(detail,ctx,params),lead:()=>leadDetail(detail,ctx,params),
-      email:()=>emailDetail(detail,ctx),analytics:()=>analytics(detail,ctx,params),settings:()=>settings(ctx)};
+    const render={overview:()=>(warm?warmupOverview:overview)(dashboard,ctx),leads:()=>(warm?warmupLeads:leads)(detail,ctx,params),lead:()=>leadDetail(detail,ctx,params),
+      email:()=>emailDetail(detail,ctx),analytics:()=>(warm?warmupAnalytics:analytics)(detail,ctx,params),settings:()=>settings(ctx)};
     $('pageContent').replaceChildren(...render[name]());
   }catch(e){if(rev===state.revision)$('workspaceNotice').textContent=e.message;}
   finally{if(rev===state.revision)$('refresh').removeAttribute('aria-busy');}

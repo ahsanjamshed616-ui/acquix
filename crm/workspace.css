@@ -19,3 +19,4 @@
  .shell .scroll td[data-label="Email"]::before{display:none}.shell .scroll td[data-label="Email"]{align-self:end}
  .shell .greeting strong{line-height:1.2}.shell .toolbar{min-height:67px}.shell .rail{top:67px}
 }
+.warmup-tabs,.warmup-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.warmup-tabs [aria-current=page]{background:var(--tint);border-color:var(--accent);color:var(--accent)}.warmup-actions{margin:14px 0}.warmup-actions code{background:var(--light);padding:6px 12px;border-radius:6px}.warmup-bar{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}.warmup-bar progress{width:clamp(36px,8vw,13rem);height:6px;grid-column:auto}.warmup-bar:hover strong{text-decoration:underline}.tiles+.subtle{margin:.65rem 0 1rem}.shell .card>.filters{margin-top:12px}

@@ -159,3 +159,5 @@ export function settings(ctx){
     try{await ctx.password(password.value);}catch(err){notice.textContent=err.message;}finally{save.disabled=false;}};
   return [info,appearance,card(head('Change password'),form),button('Sign out',ctx.logout)];
 }
+
+export {element,button,card,head,empty,table,label,select,pager,field};

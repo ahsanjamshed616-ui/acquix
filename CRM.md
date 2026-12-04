@@ -43,3 +43,9 @@ Open **Leads and opportunities** to search prospects, filter by campaign or stat
 - Signed webhooks update activity as events arrive. The scheduled import paginates the Smartlead roster and backfills individual email histories, including follow-ups. Each batch saves its cursor. The workspace shows import progress and the last successful synchronization.
 - To suspend access, set the client's `crm_accounts.active` to false. To recover a password, suspend the account, set a fresh private temporary password using Supabase's Auth admin API, and then set `active=true`, `must_change=true` and `valid_after=extract(epoch from now())::bigint+1` for that user. Existing sessions are checked against account status on every protected request.
 - Run `npm ci && npm test` locally. The production build also runs the API and PostgreSQL regression tests before publishing the static site.
+
+## Warmup workspace
+
+The owner can open the internal **warmup** client from Manage client workspaces. Its inbox assignments are explicit Smartlead account IDs. Daily sends, replies and spam rescues are retained by inbox and UTC date. Received, inbox placement, and spam use the latest source reporting window. Daily records open under Leads and opportunities. Original messages are available in the mailbox using its warmup search phrase.
+
+For new installations apply [warmup.sql](supabase/warmup.sql) after the workspace upgrade. Register only the intended inbox IDs and addresses, and activate [warmup-schedule.sql](supabase/warmup-schedule.sql) after the API deployment. The job uses the existing CRM sync token and runs every 15 minutes.
